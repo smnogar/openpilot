@@ -15,6 +15,7 @@ ALERTS_ALWAYS_PLAY = {
   AudibleAlert.warningImmediate,
   AudibleAlert.promptDistracted,
   AudibleAlert.promptRepeat,
+  AudibleAlert.prompt,
 }
 
 class QuietMode:
