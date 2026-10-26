@@ -451,7 +451,11 @@ void pandad_run(std::vector<Panda *> &pandas) {
   std::thread send_thread(can_send_thread, pandas, fake_send);
 
   Params params;
-  RateKeeper rk("pandad", 100);
+  // Catch up after short overruns. card runs once per "can" message and sends steering
+  // every other frame, so a loop that only resets after overruns ran at ~98 Hz: steering
+  // commands fell below the 50 Hz FlexRay slot rate and selfdrived's 90% rate check fired
+  // spurious "System Lagging" alerts.
+  RateKeeper rk("pandad", 100, 0, 3);
   SubMaster sm({"selfdriveState"});
   PubMaster pm({"can", "pandaStates", "peripheralState"});
   PandaSafety panda_safety(pandas);
@@ -482,15 +486,18 @@ void pandad_run(std::vector<Panda *> &pandas) {
       send_peripheral_state(peripheral_panda, &pm);
     }
 
-    // Forward logs from pandas to cloudlog if available
-    for (auto *panda : pandas) {
-      std::string log = panda->serial_read();
-      if (!log.empty()) {
-        if (log.find("Register 0x") != std::string::npos) {
-          // Log register divergent faults as errors
-          LOGE("%s", log.c_str());
-        } else {
-          LOGD("%s", log.c_str());
+    // Forward logs from pandas to cloudlog if available, at 10 Hz: these are USB control
+    // transfers to every panda and rarely return anything
+    if (rk.frame() % 10 == 5) {
+      for (auto *panda : pandas) {
+        std::string log = panda->serial_read();
+        if (!log.empty()) {
+          if (log.find("Register 0x") != std::string::npos) {
+            // Log register divergent faults as errors
+            LOGE("%s", log.c_str());
+          } else {
+            LOGD("%s", log.c_str());
+          }
         }
       }
     }

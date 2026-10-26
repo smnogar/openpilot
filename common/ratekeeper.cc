@@ -6,10 +6,11 @@
 #include "common/timing.h"
 #include "common/util.h"
 
-RateKeeper::RateKeeper(const std::string &name_, float rate, float print_delay_threshold_)
+RateKeeper::RateKeeper(const std::string &name_, float rate, float print_delay_threshold_, int max_catch_up_frames)
     : name(name_),
       print_delay_threshold(std::max(0.f, print_delay_threshold_)) {
   interval = 1 / rate;
+  max_catch_up = std::max(0, max_catch_up_frames) * interval;
   last_monitor_time = seconds_since_boot();
   next_frame_time = last_monitor_time + interval;
 }
@@ -32,7 +33,11 @@ bool RateKeeper::monitorTime() {
     if (print_delay_threshold > 0 && remaining_ < -print_delay_threshold) {
       LOGW("%s lagging by %.2f ms", name.c_str(), -remaining_ * 1000);
     }
-    next_frame_time = last_monitor_time + interval;
+    if (-remaining_ <= max_catch_up) {
+      next_frame_time += interval;
+    } else {
+      next_frame_time = last_monitor_time + interval;
+    }
   } else {
     next_frame_time += interval;
   }
