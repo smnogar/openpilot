@@ -1,0 +1,20 @@
+Import('env', 'arch', 'common', 'messaging')
+
+libs = [common, messaging, 'pthread']
+flexray = env.Library('flexray', ['flexray.cc'])
+
+if arch != "Darwin":
+  import libusb
+
+  panda = env.Library('panda', ['panda.cc', 'spi.cc'])
+
+  usb_env = env.Clone()
+  usb_env['CPPPATH'] += [libusb.INCLUDE_DIR]
+  usb_env['LIBPATH'] += [libusb.LIB_DIR]
+  usb_env.Program('pandad', ['main.cc', 'pandad.cc', 'panda_safety.cc', 'pico_flexray.cc'], LIBS=[panda, flexray] + libs + ['usb-1.0'])
+
+  if GetOption('extras'):
+    env.Program('tests/test_pandad_canprotocol', ['tests/test_pandad_canprotocol.cc'], LIBS=[panda] + libs)
+
+if GetOption('extras'):
+  env.Program('tests/test_flexray', ['tests/test_flexray.cc'], LIBS=[flexray] + libs)

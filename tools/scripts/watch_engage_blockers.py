@@ -3,17 +3,16 @@ import argparse
 import json
 import time
 
-import cereal.messaging as messaging
-from cereal import log
+import openpilot.cereal.messaging as messaging
+from openpilot.cereal import log
 
 
 def main():
   parser = argparse.ArgumentParser(description="Watch engage blockers (NO_ENTRY) and engageable flag")
   parser.add_argument("--hz", type=float, default=10.0, help="Print rate in Hz")
   parser.add_argument("--once", action="store_true", help="Print one line and exit when it changes")
-  parser.add_argument("--ip", type=str, default="127.0.0.1", help="ZMQ address (device IP) when running remotely")
   parser.add_argument("--show-carcontrol", action="store_true", help="Also print carControl when it changes")
-  parser.add_argument("--show-liveparams", action="store_true", help="Also print liveParameters when it changes")
+  parser.add_argument("--show-vehicleparams", action="store_true", help="Also print vehicleParameters when it changes")
   parser.add_argument("--show-carstate", action="store_true", help="Also print carState when it changes")
   parser.add_argument("--show-panda", action="store_true", help="Also print pandaStates when it changes")
   parser.add_argument("--show-health", action="store_true", help="Also print manager/device/model/controls when they change")
@@ -55,7 +54,7 @@ def main():
     return prev_cache
 
   # Base topics
-  services = ["onroadEvents", "selfdriveState", "liveParameters"]
+  services = ["onroadEvents", "selfdriveState", "vehicleParameters"]
   if args.show_carcontrol:
     services.append("carControl")
   if args.show_carstate:
@@ -69,7 +68,7 @@ def main():
   if args.show_sendcan:
     services.append("sendcan")
 
-  sm = messaging.SubMaster(services, addr=args.ip)
+  sm = messaging.SubMaster(services)
 
   prev = None
   prev_lp = prev_cc = prev_cs = prev_ps = None
@@ -91,12 +90,12 @@ def main():
         if args.once:
           break
 
-      # ----------- liveParameters -----------
-      if args.show_liveparams and sm.seen["liveParameters"]:
-        lp_payload = capnp_to_dict(sm["liveParameters"])
+      # ----------- vehicleParameters -----------
+      if args.show_vehicleparams and sm.seen["vehicleParameters"]:
+        lp_payload = capnp_to_dict(sm["vehicleParameters"])
         lp_blob = json.dumps(lp_payload, sort_keys=True, separators=(",", ":"))
         if lp_blob != prev_lp:
-          prev_lp = print_state("liveParameters", lp_payload, prev_lp, args.json)
+          prev_lp = print_state("vehicleParameters", lp_payload, prev_lp, args.json)
 
       # ----------- show CAN (RX from Panda) -----------
       if args.show_can and sm.seen.get("can", False):
