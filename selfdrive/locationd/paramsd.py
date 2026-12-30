@@ -20,8 +20,11 @@ ROLL_STD_MAX = np.radians(1.5)
 LATERAL_ACC_SENSOR_THRESHOLD = 4.0
 OFFSET_MAX = 10.0
 OFFSET_LOWERED_MAX = 8.0
-MIN_ACTIVE_SPEED = 8.0
-# MIN_ACTIVE_SPEED = 1.0
+# BMW i4: was 8.0. Replaying this learner on the 2026-11-21/22 drives, 1.0 halved the
+# low-speed curvature error (actual/model 0.93 -> 0.97 at 3-9 m/s) with no change above
+# 18 m/s and the same sR stability. The BMW carcontroller VEHICLE_GAIN table is calibrated
+# for this value; change both together.
+MIN_ACTIVE_SPEED = 1.0
 LOW_ACTIVE_SPEED = 10.0
 
 
